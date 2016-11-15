@@ -362,6 +362,12 @@ struct on  : state_machine<on, history> {
 
 Each state and state machine can define `entry` and `exit` actions for any event. The handlers can be either catch-all template member functions or it can handle different events separately.
 
+*todo*
+
+## Posting Events to Self
+
+*todo*
+
 ## *to be continued...*
 
 [Final state machine code *WIP*](https://github.com/zmij/afsm/blob/develop/examples/vending_machine.hpp), [test that checks the state machine](https://github.com/zmij/afsm/blob/develop/test/vending_machine_test.cpp).
