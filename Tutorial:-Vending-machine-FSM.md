@@ -1,5 +1,11 @@
 This tutorial uses most of features of afsm library such as state transitions, entry/exit actions, nested state machines, in-state event handling, default transitions and guards. Also it will expose some C++ template programming techniques used in afsm library.
 
+We will create a hierarchical state machine for a vending machine. It will:
+* turn on and off;
+* when there goods in the machine it will accept money, dispence goods and deliver change;
+* when the machine runs out of goods, it will transit to `out_of_service` sate;
+* the machine can be put to a `maintenance` state, when goods can be added and removed, and the prices for goods can be set.
+
 ## Basic Machine
 We will start with a state machine that can only turn on and off, it will have two states - `on` and `off` and will handle two events `power_on` and `power_off`
 
@@ -60,6 +66,8 @@ The `::afsm::state_machine` template defines `process_event` member function tem
 vending_sm vm;
 vm.process_event(events::power_on{});
 ```
+The result of `process_event` is an `event_process_result` enum value (defined [here](https://github.com/zmij/afsm/blob/develop/include/afsm/detail/actions.hpp#L18)). `refuse` means that the state machine cannot process the event in current state, `process` - the state machine processed the event and changed state, `process_in_state` means that the state machine processed the event without changing state, `defer` - the event was enqueued for processing later (either due to the machine is busy or the current state explicitly deferred the event). The result can be checked by functions `ok(event_process_result)` and `done(event_process_result)`.
+
 To check that a machine is in a given state there is a member function template `is_in_state`. Checks will look like this:
 ```c++
 if (vm.is_in_state<vending_sm::on>()) { /**/ }
@@ -99,12 +107,262 @@ So we will replace `struct on : state<on> {};` with:
 
 ## Passing Arguments to State Machine Constructor
 
-## Adding Transition Actions
+As far as it's dull to play around with an empty vending machine, we will add some goods to it.
+```c++
+struct goods_entry {
+    int     amount;
+    float   price;
+};
+
+using goods_storage = ::std::map<::std::size_t, goods_entry>;
+
+struct vending_def : ::afsm::def::state_machine<vending_def> {
+    // Skip ...
+    /** Default constructor */
+    vending_def() : goods{} {}
+    /** Constructor, moving goods container to data member */
+    vending_def(goods_storage&& g) : goods{::std::move(g)} {}
+
+    goods_storage       goods;
+};
+
+```
+We have added a data member containing goods loaded to the vending machine and a default constructor and a constructor accepting some set of goods. All parameters passed to the constructor of `vending_sm` template instance will be passed over to the constructor of `vending_def` class, so any number of constructors can be defined.
+```c++
+    vending_sm vm{ goods_storage{
+        {1, {10, 15.0f}},
+        {5, {100, 5.0f}}
+    }};
+```
+Please note that only the outermost state machine can have user constructors. All nested states and state machines *must* be default-constructible.
 
 ## In-State Transitions
+Next we will add handling of `set_price` and `withdraw_money` events to the `maintenance` sub state.
+![vending-maintenance](https://cloud.githubusercontent.com/assets/2694027/20313773/fdfece88-ab68-11e6-8aec-5efd60356935.png)
+
+```c++
+namespace events {
+// Skip ...
+struct set_price {
+    ::std::size_t   p_no;
+    float           price;
+};
+struct withdraw_money {};
+// Skip ...
+}  /* namespace events */
+struct vending_def : ::afsm::def::state_machine<vending_def> {
+    // Skip ...
+    struct on  : state_machine<on> {
+        // Skip ...
+        struct maintenance : state<maintenance> {
+            /** @name In-state transitions */
+            using internal_transitions = transition_table<
+                in< events::set_price >,
+                in< events::withdraw_money >
+            >;
+        };
+        // Skip ...
+    };
+    // Skip ...
+};
+```
+This way the state machine will consume events, but do nothing, so we need to add actions to the event handling.
+
+## Adding Transition Actions
+
+A **transition action** is a function object that is called when a state machine has left one state and did not yet enter another. The action is passed references to the event that triggered the transition, to the enclosing state machine (the closest scope) and references to the source and target states.
+
+```c++
+struct vending_def : ::afsm::def::state_machine<vending_def> {
+    struct on  : state_machine<on> {
+        // Skip ...
+        struct maintenance : state<maintenance> {
+            //@{
+            /** @name Actions */
+            struct set_price {
+                template < typename FSM, typename SourceState, typename TargetState >
+                void
+                operator()(events::set_price&& price, FSM& fsm, SourceState&, TargetState&) const
+                {
+                    root_machine(fsm).set_price(price.p_no, price.price);
+                }
+            };
+            struct clear_balance {
+                template < typename FSM, typename SourceState, typename TargetState >
+                void
+                operator()(events::withdraw_money&&, FSM& fsm, SourceState&, TargetState&) const
+                {
+                    root_machine(fsm).clear_balance();
+                }
+            };
+            //@}
+            /** @name In-state transitions */
+            using internal_transitions = transition_table<
+                /*  Event                   Action          */
+                in< events::set_price,      set_price       >,
+                in< events::withdraw_money, clear_balance   >
+            >;
+        };
+        // Skip ...
+    };
+    // Skip ...
+    /**
+     * Set price for an item
+     * @param p_no
+     * @param price
+     */
+    void
+    set_price(::std::size_t p_no, float price)
+    {
+        auto f = goods.find(p_no);
+        if (f != goods.end()) {
+            f->second.price = price;
+        }
+    }
+    void
+    clear_balance()
+    { balance = 0; }
+    // Skip ...
+};
+```
+To access the outermost state machine object, a free function `root_machine` can be used with a parameter of a nested state machine or a state. In this case the `FSM` template parameter will evaluate to `::afsm::inner_state_machine< vending_def::on >` and both of `SourceState` and `TargetState` will evaluate to `::afsm::state< vending_def::on::maintenance >` as the action will be called for in-state transition.
+
+All the above can be found in [example program vending_nested_sm.cpp](https://github.com/zmij/afsm/blob/develop/examples/vending_nested_sm.cpp)
 
 ## Adding Guards
 
+Currently the maintenance mode is not protected by no means. We will add a _`factory_code`_ to the machine and check it before transiting to `maintenance` mode. We will pass a code to check in the `start_maintenance` event.
+
+A **transition guard** is a functional object returning a boolean. A `true` value allows the transition, `false` - prohibits it.
+
+#### `vending_def` modifications
+```c++
+struct vending_def : ::afsm::def::state_machine<vending_def> {
+    // Skip ...
+    static const int factory_code   = 2147483647;
+    // Skip ...
+    int             secret;
+    // Skip ...
+};
+```
+
+#### Add a guard object and add it to the transition table
+```c++
+struct on  : state_machine<on> {
+    // A type alias for actual state machine, that will be passed to actions
+    // and guards, just for demonstration purposes
+    using on_fsm = ::afsm::inner_state_machine<on, vending_fsm>;
+    // Forward declaration
+    struct maintenance;
+    //@{
+    /** @name Guards */
+    struct check_secret {
+        template < typename State >
+        bool
+        operator()(on_fsm const& fsm, State const&, events::start_maintenance const& evt) const
+        {
+            return root_machine(fsm).secret == evt.secret;
+        }
+    };
+    //@}
+    // Skip ...
+    using transitions = transition_table<
+        /*  Start           Event                       Next            Action  Guard           */
+        // Skip ...
+        tr< serving,        events::start_maintenance,  maintenance,    none,   check_secret    >,
+        tr< out_of_service, events::start_maintenance,  maintenance,    none,   check_secret    >,
+        // Skip ...
+    >;
+
+};
+```
+Please note that an empty action is denoted by `none` type. An empty guard can either skipped or set to `none` (which is the default for the guard).
+
+A guard can be negated by `not_` template, guards can be combined by `and_` an `or_` templates.
+
+Guards are convenient way for conditional transitions.
+
+## Preserving State`s State (History)
+
+By default every state is cleared after the next state is entered. Technically the state object will be assigned a default-constructed instance.
+
+We would want to preserve the state of the machine that it was in when turning the machine off and back on, so that it stays in maintenance mode for instance. It is achieved by adding a `::afsm::def::tags::has_history` to the state's definition.
+```c++
+struct vending_def : ::afsm::def::state_machine<vending_def> {
+    // Skip ...
+    using history       = ::afsm::def::tags::has_history;
+    // Skip ...
+    struct on  : state_machine<on, history> {
+    };
+    // Skip ...
+};
+```
+We added history for the `on` state to save the inner state when turned off and back on.
+
 ## Default Transitions
 
-## Preserving State`s State
+A **default transition** is a transition that can happen any time the state machine changes state and the default transition condition is satisfied. Default transition is defined by specifying `none` where an event type is expected. Default transitions *must* have guards. There can be several default transitions originating in the same state provided that their guards are different. The transitions will be checked in their order of definition.
+
+Earlier we added a transition to `out_of_service` state on `out_of_goods` event, but it's not too convenient to check if the machine is empty in every place of code that we modify the quantity of goods. We will add a guard `is_empty` that will check that the vending machine is out of goods.
+
+#### Guard predicate and function in the state machine
+```c++
+struct vending_def : ::afsm::def::state_machine<vending_def> {
+    // Skip ...
+    //@{
+    /** @name Guards */
+    struct is_empty {
+        template < typename FSM, typename State >
+        bool
+        operator()(FSM const& fsm, State const&) const
+        {
+            return root_machine(fsm).is_empty();
+        }
+    };
+    // Skip ...
+    //@}
+    // Skip ...
+    bool
+    is_empty() const
+    {
+        return count() == 0;
+    }
+
+    ::std::size_t
+    count() const
+    {
+        return ::std::accumulate(
+            goods.begin(), goods.end(), 0ul,
+            [](::std::size_t cnt, goods_storage::value_type const& i)
+            {
+                return cnt + i.second.amount;
+            }
+        );
+    }
+    // Skip ...
+};
+```
+#### Default transitions for the `on` state
+```c++
+struct on  : state_machine<on, history> {
+    // Skip ...
+    using transitions = transition_table<
+        /*  Start           Event   Next            Action  Guard           */
+        /* Default transitions                                              */
+        /*-----------------+-------+---------------+-------+----------------*/
+        tr< serving,        none,   out_of_service, none,   is_empty        >,
+        tr< out_of_service, none,   serving,        none,   not_<is_empty>  >,
+        // Skip ...
+    >;
+    // Skip ...
+};
+```
+
+## State Entry and Exit Actions
+
+Each state and state machine can define `entry` and `exit` actions for any event. The handlers can be either catch-all template member functions or it can handle different events separately.
+
+## *to be continued...*
+
+[Final state machine code *WIP*](https://github.com/zmij/afsm/blob/develop/examples/vending_machine.hpp), [test that checks the state machine](https://github.com/zmij/afsm/blob/develop/test/vending_machine_test.cpp).
+
