@@ -8,7 +8,7 @@
   * [Transition Guards](https://github.com/zmij/afsm/wiki/Transition-Guards)
   * Internal Transitions
   * Default Transitions
-  * Event Deferring
+  * [Event Deferring](https://github.com/zmij/afsm/wiki/Event-Deferring)
   * History
 * Common Base
 * Thread Safety
