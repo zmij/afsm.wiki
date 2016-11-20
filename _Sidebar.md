@@ -9,6 +9,8 @@
   * Internal Transitions
   * Default Transitions
   * Event Deferring
+  * History
+* Common Base
 * Thread Safety
 * Exception Safety Guarantees
 * [Performance](https://github.com/zmij/afsm/wiki/Performance-Benchmarks)
