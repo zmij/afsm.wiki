@@ -1,4 +1,4 @@
-A transition guard is a predicate that can be used to select a transition based on some condition.
+A transition guard is a predicate that can be used to select a transition based on some condition. A true value enables the transition, false - prohibits it.
 
 #### Signature accepting event
 ```c++
