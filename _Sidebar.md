@@ -1,8 +1,7 @@
 * [Home](https://github.com/zmij/afsm/wiki)
 * [Tutorial](https://github.com/zmij/afsm/wiki/Tutorial:-Vending-machine-FSM)
 * [Concepts](https://github.com/zmij/afsm/wiki/Concepts)
-  * State Machine
-  * State
+  * State Hierarchy
   * [Entry/Exit Actions](https://github.com/zmij/afsm/wiki/Entry-and-Exit-Actions)
   * [Transition Actions](https://github.com/zmij/afsm/wiki/Transition-Actions)
   * [Transition Guards](https://github.com/zmij/afsm/wiki/Transition-Guards)
