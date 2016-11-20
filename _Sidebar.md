@@ -9,7 +9,7 @@
   * Internal Transitions
   * Default Transitions
   * [Event Deferring](https://github.com/zmij/afsm/wiki/Event-Deferring)
-  * History
+  * [History](https://github.com/zmij/afsm/wiki/History)
 * Common Base
 * Thread Safety
 * Exception Safety Guarantees
