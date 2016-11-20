@@ -110,7 +110,7 @@ find_package(AFSM REQUIRED) # Will set AFSM_INCLUDE_DIRS variable
 
 ## Project Development
 
-The project is mostly developed as a part of other projects ([pg_async, PostgreSQL asynchronous driver](https://github.com/zmij/pg_async), [wire, an RPC library for C++](https://github.com/zmij/wire) which are in turn developed as a part of a bigger commercial project.
+The project is mostly developed as a part of other projects ([pg_async, PostgreSQL asynchronous driver](https://github.com/zmij/pg_async), [wire, an RPC library for C++](https://github.com/zmij/wire)) which are in turn developed as a part of a bigger commercial project.
 
 ## License
 
