@@ -18,7 +18,7 @@ struct my_state : state<my_state> {
 };
 ```
 
-A state can define any number of entry/exit actions to handle every event separately. Entry/exit actions are optional and when defining an action handling some specific event entry/exit one doesn't have to define catch all actions for other possible events.
+A state can define any number of entry/exit actions to handle every event separately. Entry/exit actions are optional and when defining an action handling some specific event entry/exit one doesn't have to define catch all actions for other possible events. Entry/exit actions can be const-qualified.
 
 ### `on_enter` and `on_exit` vs. constructor and destructor
 
