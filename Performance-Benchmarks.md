@@ -9,6 +9,8 @@ Interpreting the tables: less Time and CPU and more Iterations is faster.
 ### Test of November 20, 2016
 Test machine: Mac OS X 10.11.6, CPU 2.9GHz Intel Core i7 (4 cores) RAM 8Gb.
 
+Compiler: Apple LLVM version 8.0.0 (clang-800.0.42.1)
+
 `CMAKE_BUILD_TYPE=Debug`
 
 Benchmark                    |  Time     |   CPU     | Iterations
@@ -42,3 +44,43 @@ AFSM_OnOffLoaded             |   111 ns  |   110 ns  | 6269873
 MSM_OnOffLoaded              |   349 ns  |   349 ns  | 2112455
 AFSM_BuyItem                 |   286 ns  |   286 ns  | 2423470
 MSM_BuyItem                  |  1049 ns  |  1042 ns  |   640158
+
+### Test of November 21, 2016
+
+Test machine: Ubuntu 15.04 Linux 4.2.0-42-generic, CPU Intel(R) Core(TM) i7-3770 CPU @ 3.40GHz (8 cores) RAM 16 Gb
+
+Compiler: g++ 5.2.1
+
+`CMAKE_BUILD_TYPE=Debug`
+
+Benchmark                   |  Time     |   CPU     | Iterations
+----------------------------|----------:|----------:|----------:
+AFSM_ConstructDefault       | 1614 ns   |   1610 ns |   411099
+MSM_ConstructDefault        | 6120 ns   |   6070 ns |   103530
+AFSM_ConstructWithData      | 2223 ns   |   2219 ns |   320484
+MSM_ConstructWithData       | 7357 ns   |   7329 ns |    97078
+AFSM_ProcessSingleEvent     | 1609 ns   |   1609 ns |   470538
+MSM_ProcessSingleEvent      | 1422 ns   |   1422 ns |   504705
+AFSM_OnOffEmpty             | 1844 ns   |   1844 ns |   373343
+MSM_OnOffEmpty              | 3834 ns   |   3828 ns |   184115
+AFSM_OnOffLoaded            | 2024 ns   |   2024 ns |   347939
+MSM_OnOffLoaded             | 2806 ns   |   2802 ns |   250836
+AFSM_BuyItem                | 5475 ns   |   5475 ns |   128285
+MSM_BuyItem                 | 5287 ns   |   5288 ns |   129182
+
+`CMAKE_BUILD_TYPE=RelWithDebInfo`
+
+Benchmark                   |  Time     |   CPU     | Iterations
+----------------------------|----------:|----------:|----------:
+AFSM_ConstructDefault       |  221 ns   |    221 ns |  2860570
+MSM_ConstructDefault        |  474 ns   |    474 ns |  1338322
+AFSM_ConstructWithData      |  369 ns   |    368 ns |  2036676
+MSM_ConstructWithData       |  666 ns   |    666 ns |  1067758
+AFSM_ProcessSingleEvent     |  197 ns   |    196 ns |  3689882
+MSM_ProcessSingleEvent      |  143 ns   |    143 ns |  4902505
+AFSM_OnOffEmpty             |  230 ns   |    230 ns |  3044086
+MSM_OnOffEmpty              |  276 ns   |    276 ns |  2577299
+AFSM_OnOffLoaded            |  239 ns   |    239 ns |  2984187
+MSM_OnOffLoaded             |  141 ns   |    141 ns |  5125447
+AFSM_BuyItem                |  540 ns   |    540 ns |  1246353
+MSM_BuyItem                 |  448 ns   |    448 ns |  1588010
