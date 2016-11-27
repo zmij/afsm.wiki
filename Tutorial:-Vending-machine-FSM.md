@@ -227,6 +227,8 @@ struct vending_def : ::afsm::def::state_machine<vending_def> {
 ```
 To access the outermost state machine object, a free function `root_machine` can be used with a parameter of a nested state machine or a state. In this case the `FSM` template parameter will evaluate to `::afsm::inner_state_machine< vending_def::on >` and both of `SourceState` and `TargetState` will evaluate to `::afsm::state< vending_def::on::maintenance >` as the action will be called for in-state transition.
 
+See also [Transition Actions](https://github.com/zmij/afsm/wiki/Transition-Actions)
+
 All the above can be found in [example program vending_nested_sm.cpp](https://github.com/zmij/afsm/blob/develop/examples/vending_nested_sm.cpp)
 
 # Final State Machine
@@ -286,6 +288,8 @@ A guard can be negated by `not_` template, guards can be combined by `and_` an `
 
 Guards are convenient way for conditional transitions.
 
+See also [Transition Guards](https://github.com/zmij/afsm/wiki/Transition-Guards).
+
 ## Preserving State`s State (History)
 
 By default every state is cleared after the next state is entered. Technically the state object will be assigned a default-constructed instance.
@@ -302,6 +306,8 @@ struct vending_def : ::afsm::def::state_machine<vending_def> {
 };
 ```
 We added history for the `on` state to save the inner state when turned off and back on.
+
+See also [History](https://github.com/zmij/afsm/wiki/History).
 
 ## Default Transitions
 
@@ -401,13 +407,17 @@ To access the state machine from the definition code a cast to wrapper type is n
 
 ```c++
 struct vending_def : ::afsm::def::state_machine<vending_def> {
+    // This is the type alias for state machine wrapper. 
+    // It is the most simple one, with no mutexes or observers.
     using vending_fsm   = ::afsm::state_machine<vending_def>;
     // Skip ...
+    // Convenience functions to cast current object to the wrapper type.
     vending_fsm& rebind()
     { return static_cast<vending_fsm&>(*this); }
     vending_fsm const& rebind() const
     { return static_cast<vending_fsm const&>(*this); }
     // Skip ...
+    // Posting events to self example.
     void
     add_goods(events::load_goods&& entry)
     {
@@ -419,3 +429,4 @@ struct vending_def : ::afsm::def::state_machine<vending_def> {
 
 [Final state machine code](https://github.com/zmij/afsm/blob/develop/examples/vending_machine.hpp), [test that checks the state machine](https://github.com/zmij/afsm/blob/develop/test/vending_machine_test.cpp).
 
+TODO Add links to documentation pages.
