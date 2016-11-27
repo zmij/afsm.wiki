@@ -6,7 +6,7 @@ We will create a hierarchical state machine for a vending machine. It will:
 * when the machine runs out of goods, it will transit to `out_of_service` sate;
 * the machine can be put to a `maintenance` state, when goods can be added and removed, and the prices for goods can be set.
 
-## Basic Machine
+# Basic Machine
 We will start with a state machine that can only turn on and off, it will have two states - `on` and `off` and will handle two events `power_on` and `power_off`
 
 ![vending-starter](https://cloud.githubusercontent.com/assets/2694027/20308069/6b148550-ab53-11e6-8d45-8ebfaa5a359b.png)
@@ -76,7 +76,7 @@ if (vm.is_in_state<vending_sm::off>()) { /**/ }
 
 You can find a fully compilable and runnable source code [here](https://github.com/zmij/afsm/blob/develop/examples/vending_starter.cpp). The program defines all the above classes and makes some use of the machine - turns it on and off and outputs state checks in between.
 
-## Nested State Machines
+# Nested State Machines
 
 As long as when on a vending machine can do different things, we will need to convert the `on` state to a nested state machine.
 
@@ -229,6 +229,10 @@ To access the outermost state machine object, a free function `root_machine` can
 
 All the above can be found in [example program vending_nested_sm.cpp](https://github.com/zmij/afsm/blob/develop/examples/vending_nested_sm.cpp)
 
+# Final State Machine
+
+![vending](https://cloud.githubusercontent.com/assets/2694027/20648387/291a9d12-b4b6-11e6-87e7-40073f22b291.png)
+
 ## Adding Guards
 
 Currently the maintenance mode is not protected by no means. We will add a _`factory_code`_ to the machine and check it before transiting to `maintenance` mode. We will pass a code to check in the `start_maintenance` event.
@@ -303,7 +307,7 @@ We added history for the `on` state to save the inner state when turned off and 
 
 A **default transition** is a transition that can happen any time the state machine changes state and the default transition condition is satisfied. Default transition is defined by specifying `none` where an event type is expected. Default transitions *must* have guards. There can be several default transitions originating in the same state provided that their guards are different. The transitions will be checked in their order of definition.
 
-Earlier we added a transition to `out_of_service` state on `out_of_goods` event, but it's not too convenient to check if the machine is empty in every place of code that we modify the quantity of goods. We will add a guard `is_empty` that will check that the vending machine is out of goods.
+Earlier we added a transition to `out_of_service` state on `out_of_goods` event, but it's not too convenient to check if the machine is empty in every place of code that we modify the quantity of goods. We will add a guard `is_empty` that will check that the vending machine is out of goods and a transition that will be checked after each state transition, e.g. after each sale the `is_empty` guard will be checked and if it fulfills, the state machine will transit from `serving` to `out_of_service` state automatically.
 
 #### Guard predicate and function in the state machine
 ```c++
@@ -360,9 +364,32 @@ struct on  : state_machine<on, history> {
 
 ## State Entry and Exit Actions
 
-Each state and state machine can define `entry` and `exit` actions for any event. The handlers can be either catch-all template member functions or it can handle different events separately.
+Each state and state machine can define `entry` and `exit` actions for any event. The handlers can be either catch-all template member functions or a state can handle different events separately. In our example we added substates to the `serving` state and we will handle collecting money and dispensing items by the `active` substate of `serving`. It will add money to the state's variable holding amount of money entered by the state machine's user on state enter and will give change to the user on state's exit. We will check if the item exists and money entered is enough in transition guard. We will dispense item and update total number of money collected in transition action.
 
-*todo*
+```c++
+struct active : state<active> {
+    template < typename FSM >
+    void
+    on_enter(events::money&& money, FSM&)
+    {
+        balance += money.amount;
+    }
+    template < typename FSM >
+    void
+    on_exit(events::select_item&& item, FSM& fsm)
+    {
+        // Subtract current user balance
+        auto& root = root_machine(fsm);
+        balance -= root.get_price(item.p_no);
+        if (balance > 0) {
+            // Give change
+        }
+    }
+    float       balance{0};
+};
+```
+
+See also [Entry and Exit Actions](https://github.com/zmij/afsm/wiki/Entry-and-Exit-Actions)
 
 ## Posting Events to Self
 
@@ -370,5 +397,5 @@ Each state and state machine can define `entry` and `exit` actions for any event
 
 ## *to be continued...*
 
-[Final state machine code *WIP*](https://github.com/zmij/afsm/blob/develop/examples/vending_machine.hpp), [test that checks the state machine](https://github.com/zmij/afsm/blob/develop/test/vending_machine_test.cpp).
+[Final state machine code](https://github.com/zmij/afsm/blob/develop/examples/vending_machine.hpp), [test that checks the state machine](https://github.com/zmij/afsm/blob/develop/test/vending_machine_test.cpp).
 
