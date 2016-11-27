@@ -393,9 +393,29 @@ See also [Entry and Exit Actions](https://github.com/zmij/afsm/wiki/Entry-and-Ex
 
 ## Posting Events to Self
 
-*todo*
+It is often needed to post events while processing other events. The events are processed by the outermost state machine (the root machine). It is safe to post events to the root state machine at any time, for example from a transition or entry/exit action.
 
-## *to be continued...*
+You can access the root machine when having an instance of any state wrapper in the state machine. State machine wrappers are accessible in any transition or entry/exit action via parameters. To obtain a reference to the root state machine you should pass a reference to a part of it to `root_machine` function.
+
+To access the state machine from the definition code a cast to wrapper type is needed.
+
+```c++
+struct vending_def : ::afsm::def::state_machine<vending_def> {
+    using vending_fsm   = ::afsm::state_machine<vending_def>;
+    // Skip ...
+    vending_fsm& rebind()
+    { return static_cast<vending_fsm&>(*this); }
+    vending_fsm const& rebind() const
+    { return static_cast<vending_fsm const&>(*this); }
+    // Skip ...
+    void
+    add_goods(events::load_goods&& entry)
+    {
+        // Skip ...
+        rebind().process_event(events::load_done{});
+    }
+};
+```
 
 [Final state machine code](https://github.com/zmij/afsm/blob/develop/examples/vending_machine.hpp), [test that checks the state machine](https://github.com/zmij/afsm/blob/develop/test/vending_machine_test.cpp).
 
