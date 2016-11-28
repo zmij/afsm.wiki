@@ -9,7 +9,7 @@
   * Default Transitions
   * [Event Deferring](https://github.com/zmij/afsm/wiki/Event-Deferring)
   * [History](https://github.com/zmij/afsm/wiki/History)
-  * Orthogonal Regions
+  * [Orthogonal Regions](https://github.com/zmij/afsm/wiki/Orthogonal-Regions)
 * Common Base
 * Thread Safety
 * Exception Safety Guarantees
