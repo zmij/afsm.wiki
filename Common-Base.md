@@ -25,12 +25,12 @@ struct fsm_def : ::afsm::def::state_machine< fsm_def, ::afsm::def::tags::common_
         void do_b(int) override {}
     };
     // Implicit common base tag
-    struct sub_machine : inner_machine<sub_machine> {
+    struct sub_machine : state_machine<sub_machine> {
         void do_a() override {}
         void do_b(int) override {}
     };
     // Explicit common base tag, won't compile without the tag
-    struct sub_machine_a : state_machine<sub_machine_a, ::afsm::def::tags::common_base<common_base>> {
+    struct sub_machine_a : ::afsm::def::state_machine<sub_machine_a, ::afsm::def::tags::common_base<common_base>> {
         void do_a() override {}
         void do_b(int) override {}
     };
