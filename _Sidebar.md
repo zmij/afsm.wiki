@@ -11,7 +11,7 @@
   * [History](https://github.com/zmij/afsm/wiki/History)
   * [Orthogonal Regions](https://github.com/zmij/afsm/wiki/Orthogonal-Regions)
 * [Event Priority](https://github.com/zmij/afsm/wiki/Event-Priority)
-* Common Base
+* [Common Base](https://github.com/zmij/afsm/wiki/Common-Base)
 * Thread Safety
 * Exception Safety Guarantees
 * Under the Hood
