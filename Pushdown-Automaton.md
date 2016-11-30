@@ -1,4 +1,4 @@
-[Wikipedia Page](https://en.wikipedia.org/wiki/Pushdown_automaton)
+[PDA - Wikipedia Page](https://en.wikipedia.org/wiki/Pushdown_automaton)
 
 `afsm` library provides a feature to push down (and pop up) the entire state machine or a part of it. The machine that can be pushed operates a stack of sub-states instead of a plain sub-state table. Available are only the states at the top of the stack. The machine can be pushed down or popped up as a result of state state transition.
 
